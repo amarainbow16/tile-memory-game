@@ -3,7 +3,7 @@ interface GameHUDProps {
   result: "correct" | "incorrect" | null;
   patternLength: number;
   clickedCount: number;
-  onStartNewRound: () => void;
+  onStartRound: () => void;
 }
 
 export default function GameHUD({
@@ -11,7 +11,7 @@ export default function GameHUD({
   result,
   patternLength,
   clickedCount,
-  onStartNewRound,
+  onStartRound,
 }: GameHUDProps) {
   return (
     <div className="text-center mt-6">
@@ -23,14 +23,14 @@ export default function GameHUD({
         <div className="mt-2 text-lg font-semibold">
           {result === "correct" ? (
             <button
-              onClick={onStartNewRound}
+              onClick={onStartRound}
               className="text-green-400 underline hover:text-green-300 transition"
             >
               ✅ Correct! (Continue)
             </button>
           ) : (
             <button
-              onClick={onStartNewRound}
+              onClick={onStartRound}
               className="text-red-400 underline hover:text-red-300 transition"
             >
               ❌ Try Again

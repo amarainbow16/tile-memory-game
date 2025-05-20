@@ -2,12 +2,19 @@ import { useState, useEffect } from "react";
 import GameHUD from "./HUD";
 
 export default function GameGrid() {
+  const [level, setLevel] = useState(1);
+  const [gridSize, setGridSize] = useState(3);
+  const [sequenceLength, setSequenceLength] = useState(3);
   const [pattern, setPattern] = useState<number[]>([]);
-  const [showPattern, setShowPattern] = useState(true);
   const [clickedTiles, setClickedTiles] = useState<number[]>([]);
+  const [showPattern, setShowPattern] = useState(true);
   const [result, setResult] = useState<"correct" | "incorrect" | null>(null);
   const [wrongTile, setWrongTile] = useState<number | null>(null);
+  const [transitioning, setTransitioning] = useState(false);
 
+  const totalTiles = gridSize * gridSize;
+
+  // Util: Generate unique random tiles
   const generateUniquePattern = (count: number, max: number) => {
     const set = new Set<number>();
     while (set.size < count) {
@@ -16,20 +23,54 @@ export default function GameGrid() {
     return Array.from(set);
   };
 
-  // Generate random pattern on mount
+  // Initialize or reset a round
+  const initializeRound = () => {
+    const newPattern = generateUniquePattern(sequenceLength, totalTiles);
+    setPattern(newPattern);
+    setClickedTiles([]);
+    setShowPattern(true);
+    setResult(null);
+    setWrongTile(null);
+    setTimeout(() => setShowPattern(false), 3000);
+  };
+
+  const handleRoundResult = () => {
+    setTransitioning(true);
+
+    setTimeout(() => {
+      if (result === "correct" && level < 5) {
+        setLevel((prev) => prev + 1);
+        setGridSize((prev) => Math.min(prev + 1, 7));
+        setSequenceLength((prev) => Math.min(prev + 1, 7));
+      } else if (result === "incorrect") {
+        setLevel(1);
+        setGridSize(3);
+        setSequenceLength(3);
+      } else {
+        // If result is null (shouldn’t happen), just reset round
+        initializeRound();
+        setTransitioning(false);
+      }
+    }, 400);
+  };
+
   useEffect(() => {
-    const randomPattern = generateUniquePattern(7, 49);
-    setPattern(randomPattern);
+    if (result !== null) {
+      initializeRound();
+      setTransitioning(false);
+    }
+  }, [gridSize, sequenceLength]);
 
-    const timer = setTimeout(() => {
-      setShowPattern(false);
-    }, 5000); // Show for 3 seconds
-
-    return () => clearTimeout(timer);
+  useEffect(() => {
+    initializeRound();
   }, []);
 
-  const handleClick = (index: number) => {
-    if (showPattern || clickedTiles.includes(index) || result !== null) return;
+  // When tile is clicked
+  const handleTileClick = (index: number) => {
+    if (showPattern || result || clickedTiles.includes(index)) return;
+
+    const updatedClicks = [...clickedTiles, index];
+    setClickedTiles(updatedClicks);
 
     if (!pattern.includes(index)) {
       setWrongTile(index);
@@ -37,73 +78,58 @@ export default function GameGrid() {
       return;
     }
 
-    const updatedClicks = [...clickedTiles, index];
-    setClickedTiles(updatedClicks);
-
-    // Compare when guess is complete
-    if (updatedClicks.length === pattern.length) {
-      const isCorrect =
-        pattern.every((tile) => updatedClicks.includes(tile)) &&
-        updatedClicks.every((tile) => pattern.includes(tile));
-
-      setResult(isCorrect ? "correct" : "incorrect");
+    const allCorrect = pattern.every((tile) => updatedClicks.includes(tile));
+    if (allCorrect) {
+      setResult("correct");
     }
-  };
-
-  const startNewRound = () => {
-    const randomPattern = generateUniquePattern(7, 49);
-    setPattern(randomPattern);
-    setClickedTiles([]);
-    setShowPattern(true);
-    setResult(null);
-    setWrongTile(null);
-
-    setTimeout(() => {
-      setShowPattern(false);
-    }, 5000);
   };
 
   return (
     <div className="min-h-screen bg-gray-900 text-white flex flex-col items-center justify-center p-4">
       <h1 className="text-4xl font-bold mb-6">🧠 Tile Guessing Game</h1>
-      <div className="w-full max-w-[700px]">
-        <div className="grid grid-cols-7 gap-4">
-          {[...Array(49)].map((_, i) => {
-            const isPatternTile = showPattern && pattern.includes(i);
-            const isClicked = clickedTiles.includes(i);
+      <p className="mb-4 text-lg">Level {level}</p>
 
-            let tileColor = "bg-gray-700";
-            if (isPatternTile) tileColor = "bg-green-500";
-            else if (isClicked) tileColor = "bg-blue-500";
-            else if (result === "incorrect" && wrongTile === i)
-              tileColor = "bg-red-500";
-            else if (
-              result === "incorrect" &&
-              pattern.includes(i) &&
-              !clickedTiles.includes(i)
-            )
-              tileColor = "bg-yellow-400";
+      <div
+        className={`grid gap-2 transition-opacity duration-500 ${
+          transitioning ? "opacity-0" : "opacity-100"
+        }`}
+        style={{
+          gridTemplateColumns: `repeat(${gridSize}, 50px)`,
+          gridTemplateRows: `repeat(${gridSize}, 50px)`,
+        }}
+      >
+        {Array.from({ length: totalTiles }).map((_, i) => {
+          const isPattern = showPattern && pattern.includes(i);
+          const isClicked = clickedTiles.includes(i);
+          const isWrong = wrongTile === i;
 
-            const shake =
-              result === "incorrect" && wrongTile === i ? "animate-shake" : "";
+          let tileColor = "bg-gray-700";
+          if (isPattern) tileColor = "bg-green-500";
+          else if (isWrong) tileColor = "bg-red-500";
+          else if (result === "incorrect" && pattern.includes(i) && !isClicked)
+            tileColor = "bg-yellow-400";
+          else if (isClicked) tileColor = "bg-blue-500";
 
-            return (
-              <div
-                key={i}
-                onClick={() => handleClick(i)}
-                className={`w-24 h-24 sm:w-20 sm:h-20 rounded-lg transition cursor-pointer ${tileColor} ${shake}`}
-              />
-            );
-          })}
-        </div>
-        <GameHUD
-          showPattern={showPattern}
-          result={result}
-          patternLength={pattern.length}
-          clickedCount={clickedTiles.length}
-          onStartNewRound={startNewRound}
-        />
+          const shake =
+            result === "incorrect" && isWrong ? "animate-shake" : "";
+
+          return (
+            <div
+              key={i}
+              className={`w-12 h-12 sm:w-10 sm:h-10 rounded ${tileColor} ${shake} transition cursor-pointer`}
+              onClick={() => handleTileClick(i)}
+            />
+          );
+        })}
       </div>
+
+      <GameHUD
+        showPattern={showPattern}
+        result={result}
+        patternLength={pattern.length}
+        clickedCount={clickedTiles.length}
+        onStartRound={handleRoundResult}
+      />
     </div>
   );
 }

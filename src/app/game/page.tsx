@@ -7,6 +7,7 @@ import GameGrid from "@/components/GameGrid";
 export default function GamePage() {
   const [showLoading, setShowLoading] = useState(true);
   const [fadeOut, setFadeOut] = useState(false);
+  const [showGame, setShowGame] = useState(false); // new state to control GameGrid
 
   useEffect(() => {
     const blinkDuration = 2000; // time to let the text pulse
@@ -18,6 +19,7 @@ export default function GamePage() {
 
     const hideOverlay = setTimeout(() => {
       setShowLoading(false);
+      setShowGame(true); // only mount GameGrid after loading overlay is done
     }, blinkDuration + fadeDuration);
 
     return () => {
@@ -29,7 +31,7 @@ export default function GamePage() {
   return (
     <main className="relative min-h-screen bg-gray-900 text-white">
       {showLoading && <LoadingOverlay fade={fadeOut} />}
-      <GameGrid />
+      {showGame && <GameGrid />} {/* only mount when ready */}
     </main>
   );
 }
