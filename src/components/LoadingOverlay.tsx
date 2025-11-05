@@ -5,7 +5,7 @@ export default function LoadingOverlay({ fade }: { fade: boolean }) {
         fade ? "opacity-0" : "opacity-100"
       }`}
     >
-      <h1 className="text-3xl text-white animate-pulse">Loading Game...</h1>
+      <h1 className="text-3xl text-white animate-pulse">Now Loading...</h1>
     </div>
   );
 }
